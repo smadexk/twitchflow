@@ -48,8 +48,9 @@ async function readStableBalance(): Promise<{ balance: number; exact: boolean } 
 }
 
 /**
- * Presses Twitch's bonus button. Confirmed only when Twitch removes the button and either shows the
- * "+N" gain or an exact balance grows; a still-visible button means the claim did not go through.
+ * Presses Twitch's bonus button. Twitch shows no "+N" for chests and the balance is often rounded
+ * ("45.9K"), so confirmation is the native button going away after the click and not coming back.
+ * The amount is recorded only when Twitch shows it ("+N") or an exact balance grows.
  */
 async function claimChest(): Promise<boolean> {
   const ch = channel();
@@ -64,11 +65,18 @@ async function claimChest(): Promise<boolean> {
       gain ??= readGain(document);
       return !findBonusButton(document);
     }, 5_000, 100);
-    await waitFor(() => (gain ??= readGain(document)) !== null, 3_000, 100);
+    let stayedGone = gone;
+    if (gone) {
+      await waitFor(() => {
+        gain ??= readGain(document);
+        if (findBonusButton(document)) stayedGone = false;
+        return !stayedGone;
+      }, 4_000, 100);
+    }
     const after = await readStableBalance();
     const grew = !!before?.exact && !!after?.exact && after.balance > before.balance;
     const amount = gain ?? (grew ? after!.balance - before!.balance : null);
-    const confirmed = gone && (gain !== null || grew);
+    const confirmed = stayedGone;
     emit({ kind: 'chestClaimed', channel: ch, amount, balance: after?.balance ?? null, confirmed });
     log.info('chest click', { channel: ch, confirmed });
     return confirmed;

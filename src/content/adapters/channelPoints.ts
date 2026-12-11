@@ -33,7 +33,8 @@ export function readBalanceText(root: ParentNode): string | null {
 export function readGain(root: ParentNode): number | null {
   const summary = root.querySelector(SUMMARY);
   if (!summary) return null;
-  for (const el of summary.querySelectorAll('*')) {
+  const native = summary.querySelectorAll('.community-points-summary__points-add-text');
+  for (const el of native.length ? native : summary.querySelectorAll('*')) {
     if (el.children.length) continue;
     const m = /^\+\s?(\d[\d,\s]*)$/.exec(el.textContent?.trim() ?? '');
     if (m) return Number(m[1]!.replace(/\D/g, ''));

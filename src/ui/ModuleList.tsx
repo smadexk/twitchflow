@@ -40,7 +40,7 @@ export function ModuleList({ state, send, compact }: { state: StateSnapshot; sen
                     </button>
                   </div>
                 )}
-                {rt.errors.length > 0 && <p className="error">{rt.errors[0]?.message}</p>}
+                {rt.status === 'error' && rt.errors[0] && <p className="error">{rt.errors[0].message}</p>}
               </>
             )}
           </div>
