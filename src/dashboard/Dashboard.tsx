@@ -5,6 +5,8 @@ import type { ModuleId } from '@/shared/types';
 import { Accounts } from '@/ui/sections/Accounts';
 import { ModeSelect, SettingsSection } from '@/ui/sections/Settings';
 import { ModuleSection } from '@/ui/sections/ModuleSection';
+import { ModuleExtras } from '@/ui/sections/ModuleExtras';
+import { Statistics } from '@/ui/sections/Statistics';
 
 const SECTIONS = [
   { key: 'overview', title: 'Overview' },
@@ -16,9 +18,9 @@ const SECTIONS = [
   { key: 'pokemon', title: 'Pokémon', module: 'pokemon' },
   { key: 'badgeRotation', title: 'Badge Rotation', module: 'badgeRotation' },
   { key: 'accounts', title: 'Accounts' },
-  { key: 'statistics', title: 'Statistics', stage: 5 },
+  { key: 'statistics', title: 'Statistics' },
   { key: 'settings', title: 'Settings' },
-] as const satisfies readonly { key: string; title: string; module?: ModuleId; stage?: number }[];
+] as const satisfies readonly { key: string; title: string; module?: ModuleId }[];
 
 type SectionKey = (typeof SECTIONS)[number]['key'];
 
@@ -81,9 +83,10 @@ export function Dashboard() {
           {error && <div className="card error">{error}</div>}
           {state && section.key === 'overview' && <ModuleList state={state} send={send} />}
           {state && 'module' in section && <ModuleSection id={section.module} state={state} send={send} />}
+          {state && 'module' in section && <ModuleExtras id={section.module} state={state} send={send} />}
+          {state && section.key === 'statistics' && <Statistics accountId={state.accounts.activeId} />}
           {state && section.key === 'accounts' && <Accounts state={state} send={send} />}
           {state && section.key === 'settings' && <SettingsSection state={state} send={send} />}
-          {'stage' in section && <div className="card muted">Раздел появится на этапе {section.stage}.</div>}
         </div>
       </main>
     </div>

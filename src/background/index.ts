@@ -7,6 +7,15 @@ import { AccountService } from '@/accounts/service';
 import type { Request, Response, StateSnapshot } from '@/shared/messages';
 import { createLogger, errorMessage } from '@/logging/logger';
 import { chromeAccountPorts } from './ports';
+import { chromeTabPort } from './tabs';
+import { channelPointsModule, chestsModule, dropsModule } from '@/automation/modules/tabModules';
+import { badgesModule } from '@/automation/modules/badges';
+import { EventRecorder } from '@/automation/recorder';
+import { contentPolicy } from '@/automation/policy';
+import { chromeNotifyPort } from '@/notifications/notifier';
+import { isContentRequest, type ContentRequest } from '@/shared/contentProtocol';
+import { detectPageType } from '@/content/pageType';
+import { badgeFeedKey, type BadgeFeedState } from '@/badges/feed';
 
 const log = createLogger('background');
 const local = chromeStore(chrome.storage.local);
@@ -16,6 +25,15 @@ const appConfig = new AppConfigRepository(chromeStore(chrome.storage.sync));
 const settingsRepo = new SettingsRepository(chromeStore(chrome.storage.sync), () => accountsRepo.activeId());
 const accounts = new AccountService(accountsRepo, appConfig, settingsRepo, chromeAccountPorts(history));
 const engine = new AutomationEngine(local, settingsRepo, chromeAlarmScheduler());
+const notify = chromeNotifyPort();
+const addHistory = (e: Parameters<HistoryStore['add']>[0]) => history.add(e);
+const activeId = () => accountsRepo.activeId();
+const recorder = new EventRecorder({ store: local, addHistory, settings: () => settingsRepo.load(), activeId, notify });
+const tabs = chromeTabPort();
+engine.register(channelPointsModule(tabs));
+engine.register(chestsModule(tabs));
+engine.register(dropsModule(tabs));
+engine.register(badgesModule({ store: local, activeId, addHistory, notify }));
 
 const VALIDATE_ALARM = 'oauth:validate';
 
@@ -87,7 +105,10 @@ async function handle(req: Request): Promise<void> {
 }
 
 async function snapshot(): Promise<StateSnapshot> {
+  const id = await activeId();
   return {
+    points: id ? await recorder.points(id) : {},
+    badgeFeed: (await local.get<BadgeFeedState>(badgeFeedKey(id ?? 'default'))) ?? null,
     engine: await engine.reconcile(),
     settings: await settingsRepo.load(),
     app: await appConfig.load(),
@@ -96,8 +117,25 @@ async function snapshot(): Promise<StateSnapshot> {
   };
 }
 
-chrome.runtime.onMessage.addListener((req: Request, sender, sendResponse: (r: Response) => void) => {
+async function handleContent(req: ContentRequest, tabUrl: string | undefined): Promise<unknown> {
+  if (req.type === 'TF_CONTENT_EVENT') {
+    await recorder.handle(req.event);
+    return null;
+  }
+  const path = tabUrl ? new URL(tabUrl).pathname : '/';
+  const channel = detectPageType(path) === 'channel' ? path.split('/').filter(Boolean)[0]!.toLowerCase() : null;
+  return contentPolicy(await settingsRepo.load(), (await engine.getState()).running, channel);
+}
+
+chrome.runtime.onMessage.addListener((req: Request | ContentRequest, sender, sendResponse: (r: unknown) => void) => {
   if (sender.id !== chrome.runtime.id) return false;
+  if (isContentRequest(req)) {
+    handleContent(req, sender.tab?.url).then(sendResponse, (err: unknown) => {
+      log.error('content request failed', { type: req.type, error: errorMessage(err) });
+      sendResponse(null);
+    });
+    return true;
+  }
   handle(req)
     .then(async () => sendResponse({ ok: true, state: await snapshot() }))
     .catch((err: unknown) => {

@@ -29,6 +29,16 @@ export const settingsSchema = z.object({
       importantOnly: z.boolean().default(false),
     })
     .default({}),
+  feeds: z
+    .object({
+      /** User-hosted JSON feed of badge campaigns (https only). Empty = not configured. */
+      badgeCampaignsUrl: z
+        .string()
+        .trim()
+        .regex(/^(https:\/\/\S+)?$/, 'URL фида должен начинаться с https://')
+        .default(''),
+    })
+    .default({}),
   limits: z
     .object({
       /** Number of streams the extension may keep playing at once. */

@@ -2,6 +2,8 @@ import type { EngineState, ModuleId } from './types';
 import type { AppConfig, Settings } from '@/storage/schema';
 import type { AccountsSnapshot } from '@/accounts/types';
 import type { DeepPartial } from './deepMerge';
+import type { PointsState } from '@/automation/recorder';
+import type { BadgeFeedState } from '@/badges/feed';
 
 export type Request =
   | { type: 'GET_STATE' }
@@ -24,6 +26,9 @@ export interface StateSnapshot {
   accounts: AccountsSnapshot;
   /** Redirect URL to register in the Twitch developer console. */
   oauthRedirectUri: string;
+  /** Last Channel Points balances seen per channel for the active account. */
+  points: PointsState;
+  badgeFeed: BadgeFeedState | null;
 }
 
 export type Response = { ok: true; state: StateSnapshot } | { ok: false; error: string };

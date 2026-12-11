@@ -20,7 +20,7 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
     feasibility: 'twitchTab',
     requiresTwitchTab: true,
     stage: 3,
-    note: 'У Helix нет API баллов для зрителя. Баланс читается из DOM открытой вкладки, баллы за просмотр начисляет сам Twitch.',
+    note: 'У Helix нет API баллов для зрителя. Баланс читается из открытой вкладки канала, баллы за просмотр начисляет сам Twitch, пока эфир реально воспроизводится (можно без звука).',
   },
   chests: {
     id: 'chests',
@@ -28,7 +28,7 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
     feasibility: 'twitchTab',
     requiresTwitchTab: true,
     stage: 3,
-    note: 'Бонусный сундук (+50) забирается нажатием штатной кнопки в открытой вкладке. Для зрителя официального API нет.',
+    note: 'Бонусный сундук забирается нажатием штатной кнопки во вкладке канала через секунды после появления. Успех засчитывается, только если баланс вырос.',
   },
   drops: {
     id: 'drops',
@@ -36,7 +36,7 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
     feasibility: 'twitchTab',
     requiresTwitchTab: true,
     stage: 3,
-    note: 'Get Drops Entitlements доступен только организации-владельцу игры. Кампании и прогресс берутся со страниц /drops во вкладке.',
+    note: 'Get Drops Entitlements доступен только владельцу игры. Готовые Drops забираются кнопкой Claim на странице /drops/inventory (открывается в фоне и закрывается). Прогресс идёт только при просмотре участвующего канала.',
   },
   badges: {
     id: 'badges',
@@ -44,7 +44,7 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
     feasibility: 'partial',
     requiresTwitchTab: false,
     stage: 3,
-    note: 'Новые значки определяются сравнением с Get Global Chat Badges. Условий получения и списка ваших значков в API нет.',
+    note: 'Кампании значков берутся из вашего JSON-фида: модуль сообщает о новых и активных. В API Twitch нет условий получения и списка ваших значков, поэтому значки не «получаются» автоматически.',
   },
   watchStreaks: {
     id: 'watchStreaks',

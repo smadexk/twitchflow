@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "example-2026-winter",
+      "title": "Winter Event Badge",
+      "description": "Пример записи фида.",
+      "requirements": "Посмотреть 30 минут любого участвующего канала",
+      "channels": ["twitchrivals"],
+      "url": "https://www.twitch.tv/twitchrivals",
+      "startsAt": "2026-12-01T00:00:00Z",
+      "endsAt": "2027-01-10T00:00:00Z"
+    }
+  ]
+}
