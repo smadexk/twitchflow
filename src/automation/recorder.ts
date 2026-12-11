@@ -6,6 +6,8 @@ import { shouldNotify, type NotifyPort } from '@/notifications/notifier';
 
 export interface ChannelBalance {
   balance: number;
+  /** False for display-rounded values like "45.8K". */
+  exact?: boolean;
   at: number;
 }
 export type PointsState = Record<string, ChannelBalance>;
@@ -31,21 +33,20 @@ export class EventRecorder {
     const settings = await this.d.settings();
     switch (ev.kind) {
       case 'chestClaimed': {
-        const amount = ev.before !== null && ev.after !== null ? ev.after - ev.before : undefined;
         await this.d.addHistory({
           accountId, type: 'chest.claimed', moduleId: 'chests', at, confirmed: ev.confirmed, channel: ev.channel,
-          ...(amount !== undefined && { amount }),
+          ...(ev.amount !== null && { amount: ev.amount }),
         });
-        if (ev.after !== null) await this.setBalance(accountId, ev.channel, ev.after, at);
         if (ev.confirmed && shouldNotify(settings, 'chests', false)) {
-          await this.d.notify.show('Сундук получен', `${ev.channel}: +${amount ?? '?'} баллов`);
+          await this.d.notify.show('Сундук получен', `${ev.channel}: ${ev.amount !== null ? `+${ev.amount}` : 'бонус'} баллов`);
         }
         return;
       }
       case 'balance': {
         const prev = (await this.points(accountId))[ev.channel];
-        await this.setBalance(accountId, ev.channel, ev.balance, at);
-        if (prev && ev.balance > prev.balance) {
+        await this.setBalance(accountId, ev.channel, ev.balance, ev.exact, at);
+        // Rounded values ("45.8K") cannot give a truthful delta.
+        if (prev?.exact && ev.exact && ev.balance > prev.balance) {
           await this.d.addHistory({
             accountId, type: 'channelPoints.accrued', moduleId: 'channelPoints', at, confirmed: true,
             channel: ev.channel, amount: ev.balance - prev.balance,
@@ -69,9 +70,9 @@ export class EventRecorder {
     return (await this.d.store.get<PointsState>(pointsKey(accountId))) ?? {};
   }
 
-  private async setBalance(accountId: string, channel: string, balance: number, at: number) {
+  private async setBalance(accountId: string, channel: string, balance: number, exact: boolean, at: number) {
     const all = await this.points(accountId);
-    all[channel] = { balance, at };
+    all[channel] = { balance, exact, at };
     await this.d.store.set(pointsKey(accountId), all);
   }
 }

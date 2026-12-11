@@ -18,7 +18,7 @@ function Points({ state }: { state: StateSnapshot }) {
           <thead><tr><th>Канал</th><th>Баллы</th><th>Обновлено</th></tr></thead>
           <tbody>
             {rows.map(([ch, b]) => (
-              <tr key={ch}><td>{ch}</td><td>{b.balance.toLocaleString('ru-RU')}</td><td className="muted">{formatTime(b.at)}</td></tr>
+              <tr key={ch}><td>{ch}</td><td>{b.exact === false ? '≈' : ''}{b.balance.toLocaleString('ru-RU')}</td><td className="muted">{formatTime(b.at)}</td></tr>
             ))}
           </tbody>
         </table>

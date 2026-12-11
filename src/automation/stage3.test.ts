@@ -93,19 +93,21 @@ describe('event recorder', () => {
 
   it('records chest with amount and notifies only when confirmed', async () => {
     const { rec, history, notify } = setup();
-    await rec.handle({ kind: 'chestClaimed', channel: 'a', before: 100, after: 150, confirmed: true });
-    await rec.handle({ kind: 'chestClaimed', channel: 'a', before: 150, after: 150, confirmed: false });
-    expect(history.map((h) => [h.confirmed, h.amount])).toEqual([[true, 50], [false, 0]]);
+    await rec.handle({ kind: 'chestClaimed', channel: 'a', amount: 50, balance: 150, confirmed: true });
+    await rec.handle({ kind: 'chestClaimed', channel: 'a', amount: null, balance: 150, confirmed: false });
+    expect(history.map((h) => [h.confirmed, h.amount])).toEqual([[true, 50], [false, undefined]]);
     expect(notify.show).toHaveBeenCalledTimes(1);
-    expect((await rec.points('u')).a?.balance).toBe(150);
   });
 
   it('records accrued points only on growth after a known balance', async () => {
     const { rec, history } = setup();
-    await rec.handle({ kind: 'balance', channel: 'a', balance: 100 });
-    await rec.handle({ kind: 'balance', channel: 'a', balance: 90 });
-    await rec.handle({ kind: 'balance', channel: 'a', balance: 125 });
+    await rec.handle({ kind: 'balance', channel: 'a', balance: 100, exact: true });
+    await rec.handle({ kind: 'balance', channel: 'a', balance: 90, exact: true });
+    await rec.handle({ kind: 'balance', channel: 'a', balance: 125, exact: true });
+    await rec.handle({ kind: 'balance', channel: 'a', balance: 45800, exact: false });
+    await rec.handle({ kind: 'balance', channel: 'a', balance: 45900, exact: false });
     expect(history).toHaveLength(1);
+    expect((await rec.points('u')).a).toMatchObject({ balance: 45900, exact: false });
     expect(history[0]).toMatchObject({ type: 'channelPoints.accrued', amount: 35, confirmed: true });
   });
 

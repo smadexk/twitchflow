@@ -27,8 +27,8 @@ export interface ScanReport {
 }
 
 export type ContentEvent =
-  | { kind: 'chestClaimed'; channel: string; before: number | null; after: number | null; confirmed: boolean }
-  | { kind: 'balance'; channel: string; balance: number }
+  | { kind: 'chestClaimed'; channel: string; amount: number | null; balance: number | null; confirmed: boolean }
+  | { kind: 'balance'; channel: string; balance: number; exact: boolean }
   | { kind: 'dropClaimed'; reward: string; confirmed: boolean };
 
 /** Content script → background. */

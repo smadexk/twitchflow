@@ -20,6 +20,27 @@ export function parseBalance(text: string | null | undefined): number | null {
   return n;
 }
 
+/** Abbreviated values ("45.8K") are display-rounded, so small gains are invisible in them. */
+export function isExactBalance(text: string | null | undefined): boolean {
+  return !!text && /^[\d\s\u00a0\u202f,]+$/.test(text.trim());
+}
+
+export function readBalanceText(root: ParentNode): string | null {
+  return root.querySelector(`${SUMMARY} ${BALANCE}`)?.textContent?.trim() ?? null;
+}
+
+/** Twitch flashes "+50" next to the balance after a successful claim. */
+export function readGain(root: ParentNode): number | null {
+  const summary = root.querySelector(SUMMARY);
+  if (!summary) return null;
+  for (const el of summary.querySelectorAll('*')) {
+    if (el.children.length) continue;
+    const m = /^\+\s?(\d[\d,\s]*)$/.exec(el.textContent?.trim() ?? '');
+    if (m) return Number(m[1]!.replace(/\D/g, ''));
+  }
+  return null;
+}
+
 export function readBalance(root: ParentNode): number | null {
   return parseBalance(root.querySelector(`${SUMMARY} ${BALANCE}`)?.textContent);
 }

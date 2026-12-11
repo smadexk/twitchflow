@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { findBonusButton, parseBalance, readBalance } from './channelPoints';
+import { findBonusButton, isExactBalance, parseBalance, readBalance, readGain } from './channelPoints';
 import { beforeAll } from 'vitest';
 import { findClaimButtons, readProgress, rewardName } from './drops';
 
@@ -35,6 +35,8 @@ describe('channel points adapter', () => {
     expect(parseBalance('3.4 тыс.')).toBe(3400);
     expect(parseBalance('')).toBeNull();
     expect(parseBalance('Points')).toBeNull();
+    expect(isExactBalance('1,234')).toBe(true);
+    expect(isExactBalance('45.8K')).toBe(false);
   });
 
   it('reads balance and bonus button only inside the summary widget', () => {
@@ -48,6 +50,9 @@ describe('channel points adapter', () => {
     d.querySelector('[data-test-selector="community-points-summary"]')!.insertAdjacentHTML(
       'beforeend', '<button aria-label="Claim Bonus"><div class="claimable-bonus__icon"></div></button>');
     expect(findBonusButton(d)?.getAttribute('aria-label')).toBe('Claim Bonus');
+    expect(readGain(d)).toBeNull();
+    d.querySelector('[data-test-selector="community-points-summary"]')!.insertAdjacentHTML('beforeend', '<div><span>+50</span></div>');
+    expect(readGain(d)).toBe(50);
   });
 });
 

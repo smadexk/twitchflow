@@ -1,6 +1,6 @@
 import { detectPageType } from './pageType';
 import { createLogger } from '@/logging/logger';
-import { findBonusButton, isVideoPlaying, readBalance } from './adapters/channelPoints';
+import { findBonusButton, isExactBalance, isVideoPlaying, parseBalance, readBalance, readBalanceText, readGain } from './adapters/channelPoints';
 import { findClaimButtons, readProgress, rewardName } from './adapters/drops';
 import { NO_POLICY, type ContentEvent, type ContentPolicy, type ContentRequest, type ScanReport, type TabRequest } from '@/shared/contentProtocol';
 
@@ -20,6 +20,7 @@ let policy: ContentPolicy = NO_POLICY;
 let claimingChest = false;
 let claimingDrops = false;
 let lastReportedBalance: { channel: string; balance: number } | null = null;
+let reporting = false;
 
 const page = () => detectPageType(location.pathname);
 const channel = () => (page() === 'channel' ? location.pathname.split('/').filter(Boolean)[0]!.toLowerCase() : null);
@@ -34,20 +35,41 @@ async function refreshPolicy() {
   policy = p ?? NO_POLICY;
 }
 
-/** Presses Twitch's bonus button; success requires the button to disappear and the balance to grow. */
+/** Twitch animates the number (0 → value) on load and on change; read until two reads agree. */
+async function readStableBalance(): Promise<{ balance: number; exact: boolean } | null> {
+  for (let i = 0; i < 10; i++) {
+    const a = readBalanceText(document);
+    await sleep(800);
+    const b = readBalanceText(document);
+    const balance = parseBalance(b);
+    if (a === b && balance !== null) return { balance, exact: isExactBalance(b) };
+  }
+  return null;
+}
+
+/**
+ * Presses Twitch's bonus button. Confirmed only when Twitch removes the button and either shows the
+ * "+N" gain or an exact balance grows; a still-visible button means the claim did not go through.
+ */
 async function claimChest(): Promise<boolean> {
   const ch = channel();
   const btn = findBonusButton(document);
   if (!ch || !btn || claimingChest) return false;
   claimingChest = true;
   try {
-    const before = readBalance(document);
+    const before = await readStableBalance();
     btn.click();
-    const gone = await waitFor(() => !findBonusButton(document), 5_000);
-    await waitFor(() => (readBalance(document) ?? 0) > (before ?? Infinity), 8_000);
-    const after = readBalance(document);
-    const confirmed = gone && before !== null && after !== null && after > before;
-    emit({ kind: 'chestClaimed', channel: ch, before, after, confirmed });
+    let gain: number | null = null;
+    const gone = await waitFor(() => {
+      gain ??= readGain(document);
+      return !findBonusButton(document);
+    }, 5_000, 100);
+    await waitFor(() => (gain ??= readGain(document)) !== null, 3_000, 100);
+    const after = await readStableBalance();
+    const grew = !!before?.exact && !!after?.exact && after.balance > before.balance;
+    const amount = gain ?? (grew ? after!.balance - before!.balance : null);
+    const confirmed = gone && (gain !== null || grew);
+    emit({ kind: 'chestClaimed', channel: ch, amount, balance: after?.balance ?? null, confirmed });
     log.info('chest click', { channel: ch, confirmed });
     return confirmed;
   } finally {
@@ -55,13 +77,19 @@ async function claimChest(): Promise<boolean> {
   }
 }
 
-function reportBalance() {
+async function reportBalance() {
   const ch = channel();
-  const balance = readBalance(document);
-  if (!ch || balance === null) return;
-  if (lastReportedBalance?.channel === ch && lastReportedBalance.balance === balance) return;
-  lastReportedBalance = { channel: ch, balance };
-  emit({ kind: 'balance', channel: ch, balance });
+  if (!ch || reporting || claimingChest) return;
+  reporting = true;
+  try {
+    const r = await readStableBalance();
+    if (!r || channel() !== ch) return;
+    if (lastReportedBalance?.channel === ch && lastReportedBalance.balance === r.balance) return;
+    lastReportedBalance = { channel: ch, balance: r.balance };
+    emit({ kind: 'balance', channel: ch, ...r });
+  } finally {
+    reporting = false;
+  }
 }
 
 /** Presses each "Claim" button on the inventory page; confirmed when Twitch removes the button. */
@@ -101,7 +129,7 @@ async function scan(req: TabRequest): Promise<ScanReport> {
   }
   let chestsClaimed = 0;
   if (policy.chests && (await claimChest())) chestsClaimed++;
-  if (policy.channelPoints) reportBalance();
+  if (policy.channelPoints) await reportBalance();
   const dropsClaimed = policy.drops ? await claimDrops() : [];
   return {
     page: p,
@@ -126,7 +154,7 @@ chrome.runtime.onMessage.addListener((msg: TabRequest, sender, sendResponse) => 
 // Between alarm ticks the tab reacts by itself, so a chest is claimed seconds after it appears.
 const tick = () => {
   if (policy.chests && findBonusButton(document)) void claimChest();
-  if (policy.channelPoints) reportBalance();
+  if (policy.channelPoints) void reportBalance();
   if (policy.drops && page() === 'dropsInventory' && findClaimButtons(document).length) void claimDrops();
 };
 let scheduled = false;
