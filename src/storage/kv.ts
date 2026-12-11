@@ -2,6 +2,7 @@
 export interface KeyValueStore {
   get<T>(key: string): Promise<T | undefined>;
   set<T>(key: string, value: T): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 export function chromeStore(area: chrome.storage.StorageArea): KeyValueStore {
@@ -12,6 +13,9 @@ export function chromeStore(area: chrome.storage.StorageArea): KeyValueStore {
     },
     async set<T>(key: string, value: T) {
       await area.set({ [key]: value });
+    },
+    async remove(key: string) {
+      await area.remove(key);
     },
   };
 }
@@ -24,6 +28,9 @@ export function memoryStore(): KeyValueStore {
     },
     async set<T>(key: string, value: T) {
       map.set(key, structuredClone(value));
+    },
+    async remove(key: string) {
+      map.delete(key);
     },
   };
 }

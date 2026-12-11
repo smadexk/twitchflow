@@ -1,5 +1,7 @@
 import type { EngineState, ModuleId } from './types';
-import type { Settings } from '@/storage/schema';
+import type { AppConfig, Settings } from '@/storage/schema';
+import type { AccountsSnapshot } from '@/accounts/types';
+import type { DeepPartial } from './deepMerge';
 
 export type Request =
   | { type: 'GET_STATE' }
@@ -7,11 +9,21 @@ export type Request =
   | { type: 'STOP_AUTOMATION' }
   | { type: 'SET_MODULE_ENABLED'; id: ModuleId; enabled: boolean }
   | { type: 'SET_MODULE_PAUSED'; id: ModuleId; paused: boolean }
-  | { type: 'RUN_MODULE'; id: ModuleId };
+  | { type: 'RUN_MODULE'; id: ModuleId }
+  | { type: 'UPDATE_SETTINGS'; patch: DeepPartial<Settings> }
+  | { type: 'UPDATE_APP_CONFIG'; patch: Partial<AppConfig> }
+  | { type: 'SYNC_SESSION' }
+  | { type: 'CONNECT_OAUTH' }
+  | { type: 'SET_ACTIVE_ACCOUNT'; id: string }
+  | { type: 'REMOVE_ACCOUNT'; id: string };
 
 export interface StateSnapshot {
   engine: EngineState;
   settings: Settings;
+  app: AppConfig;
+  accounts: AccountsSnapshot;
+  /** Redirect URL to register in the Twitch developer console. */
+  oauthRedirectUri: string;
 }
 
 export type Response = { ok: true; state: StateSnapshot } | { ok: false; error: string };

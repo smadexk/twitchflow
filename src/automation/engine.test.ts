@@ -11,7 +11,7 @@ function setup() {
     clear: async (n) => void alarms.delete(n),
     clearAll: async (prefix) => [...alarms.keys()].filter((k) => k.startsWith(prefix)).forEach((k) => alarms.delete(k)),
   };
-  const settings = new SettingsRepository(memoryStore());
+  const settings = new SettingsRepository(memoryStore(), async () => null);
   const engine = new AutomationEngine(memoryStore(), settings, scheduler, () => 1234);
   return { engine, settings, alarms };
 }

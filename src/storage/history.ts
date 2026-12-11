@@ -44,6 +44,20 @@ export class HistoryStore {
     return all.filter((e) => e.confirmed && (!accountId || e.accountId === accountId)).length;
   }
 
+  async deleteAccount(accountId: string): Promise<number> {
+    const db = await this.db();
+    const tx = db.transaction('events', 'readwrite');
+    let removed = 0;
+    let cursor = await tx.store.index('by_account').openCursor(IDBKeyRange.only(accountId));
+    while (cursor) {
+      await cursor.delete();
+      removed++;
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+    return removed;
+  }
+
   async pruneOlderThan(cutoff: number): Promise<number> {
     const db = await this.db();
     const tx = db.transaction('events', 'readwrite');

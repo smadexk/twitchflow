@@ -1,6 +1,6 @@
 import type { ModuleId } from './types';
 
-export type Feasibility = 'official' | 'twitchTab' | 'partial' | 'blocked';
+export type Feasibility = 'official' | 'twitchTab' | 'partial' | 'experimental' | 'blocked';
 
 export interface ModuleDescriptor {
   id: ModuleId;
@@ -57,10 +57,10 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
   badgeRotation: {
     id: 'badgeRotation',
     title: 'Badge Rotation',
-    feasibility: 'blocked',
+    feasibility: 'experimental',
     requiresTwitchTab: true,
     stage: 4,
-    note: 'Официального API для смены отображаемого значка нет. Возможен только через UI-адаптер чата, требуется ваше решение.',
+    note: 'Экспериментально: официального API нет, значок меняется через меню «Chat Identity» в открытой вкладке. Может сломаться при обновлении интерфейса Twitch.',
   },
   pokemon: {
     id: 'pokemon',
@@ -68,6 +68,6 @@ export const MODULE_DESCRIPTORS: Record<ModuleId, ModuleDescriptor> = {
     feasibility: 'blocked',
     requiresTwitchTab: true,
     stage: 4,
-    note: 'Не реализуется, пока не выбрана конкретная игра или расширение и не проверены его правила и API.',
+    note: 'Pokémon Community Game: документированного API нет, правила об автоматизации не подтверждены. Модуль не реализуется, пока это не проверено.',
   },
 };

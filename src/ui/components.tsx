@@ -38,7 +38,8 @@ const FEAS: Record<Feasibility, string> = {
   official: 'Официальный API',
   twitchTab: 'Нужна вкладка Twitch',
   partial: 'Частично',
-  blocked: 'Нужно решение',
+  experimental: 'Экспериментально',
+  blocked: 'Заблокировано',
 };
 
 export function FeasibilityBadge({ value }: { value: Feasibility }) {

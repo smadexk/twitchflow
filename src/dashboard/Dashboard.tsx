@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useEngineState } from '@/ui/useEngineState';
 import { ModuleList } from '@/ui/ModuleList';
-import { MODULE_DESCRIPTORS } from '@/shared/modules';
 import type { ModuleId } from '@/shared/types';
-import { FeasibilityBadge, StatusBadge } from '@/ui/components';
+import { Accounts } from '@/ui/sections/Accounts';
+import { ModeSelect, SettingsSection } from '@/ui/sections/Settings';
+import { ModuleSection } from '@/ui/sections/ModuleSection';
 
 const SECTIONS = [
   { key: 'overview', title: 'Overview' },
@@ -14,9 +15,9 @@ const SECTIONS = [
   { key: 'watchStreaks', title: 'Watch Streaks', module: 'watchStreaks' },
   { key: 'pokemon', title: 'Pokémon', module: 'pokemon' },
   { key: 'badgeRotation', title: 'Badge Rotation', module: 'badgeRotation' },
-  { key: 'accounts', title: 'Accounts', stage: 5 },
+  { key: 'accounts', title: 'Accounts' },
   { key: 'statistics', title: 'Statistics', stage: 5 },
-  { key: 'settings', title: 'Settings', stage: 2 },
+  { key: 'settings', title: 'Settings' },
 ] as const satisfies readonly { key: string; title: string; module?: ModuleId; stage?: number }[];
 
 type SectionKey = (typeof SECTIONS)[number]['key'];
@@ -25,6 +26,7 @@ export function Dashboard() {
   const { state, error, send } = useEngineState();
   const [active, setActive] = useState<SectionKey>('overview');
   const section = SECTIONS.find((s) => s.key === active)!;
+  const sessionLogin = state?.accounts.sessionLogin;
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', minHeight: '100vh' }}>
@@ -48,7 +50,11 @@ export function Dashboard() {
       </nav>
       <main style={{ display: 'grid', alignContent: 'start' }}>
         <header className="row" style={{ padding: '12px 24px', borderBottom: '1px solid var(--border)' }}>
-          <span className="muted grow">Аккаунт: не подключён (OAuth — этап 2)</span>
+          <button className="badge" style={{ cursor: 'pointer' }} onClick={() => setActive('accounts')}>
+            <span className={`dot ${sessionLogin ? 'ok' : 'warn'}`} />
+            {state?.accounts.activeId ?? 'Аккаунт не подключён'}
+          </button>
+          <span className="grow" />
           <span className="badge">
             <span className={`dot ${state?.engine.running ? 'ok' : ''}`} />
             {state?.engine.running ? 'Автоматизация активна' : 'Автоматизация остановлена'}
@@ -61,22 +67,22 @@ export function Dashboard() {
               {state.engine.running ? 'Остановить автоматизацию' : 'Запустить автоматизацию'}
             </button>
           )}
+          <button className="btn" aria-label="Настройки" onClick={() => setActive('settings')}>
+            ⚙
+          </button>
         </header>
         <div style={{ padding: 24, display: 'grid', gap: 16, maxWidth: 960 }}>
-          <h1 style={{ margin: 0, fontSize: 22 }}>{section.title}</h1>
-          {error && <div className="error">{error}</div>}
+          <div className="row">
+            <h1 className="grow" style={{ margin: 0, fontSize: 22 }}>
+              {section.title}
+            </h1>
+            {state && section.key === 'overview' && <ModeSelect state={state} send={send} />}
+          </div>
+          {error && <div className="card error">{error}</div>}
           {state && section.key === 'overview' && <ModuleList state={state} send={send} />}
-          {state && 'module' in section && (
-            <div className="card" style={{ display: 'grid', gap: 10 }}>
-              <div className="row">
-                <FeasibilityBadge value={MODULE_DESCRIPTORS[section.module].feasibility} />
-                <StatusBadge status={state.engine.modules[section.module].status} />
-                {MODULE_DESCRIPTORS[section.module].requiresTwitchTab && <span className="badge">Требуется открытая вкладка twitch.tv</span>}
-              </div>
-              <p style={{ margin: 0 }}>{MODULE_DESCRIPTORS[section.module].note}</p>
-              <p className="muted" style={{ margin: 0 }}>Реализация: этап {MODULE_DESCRIPTORS[section.module].stage}.</p>
-            </div>
-          )}
+          {state && 'module' in section && <ModuleSection id={section.module} state={state} send={send} />}
+          {state && section.key === 'accounts' && <Accounts state={state} send={send} />}
+          {state && section.key === 'settings' && <SettingsSection state={state} send={send} />}
           {'stage' in section && <div className="card muted">Раздел появится на этапе {section.stage}.</div>}
         </div>
       </main>

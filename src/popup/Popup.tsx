@@ -14,6 +14,11 @@ export function Popup() {
           {state?.engine.running ? 'Активна' : 'Остановлена'}
         </span>
       </div>
+      {state && (
+        <div className="muted">
+          Аккаунт: {state.accounts.activeId ?? 'не подключён — войдите на twitch.tv'}
+        </div>
+      )}
       {error && <div className="error">{error}</div>}
       {state && (
         <>

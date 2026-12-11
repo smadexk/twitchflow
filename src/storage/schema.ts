@@ -31,7 +31,6 @@ export const settingsSchema = z.object({
     .default({}),
   limits: z
     .object({
-      maxAccounts: z.number().int().min(1).max(50).default(5),
       /** Number of streams the extension may keep playing at once. */
       maxConcurrentWatch: z.number().int().min(1).max(2).default(1),
     })
@@ -44,6 +43,38 @@ export type Settings = z.infer<typeof settingsSchema>;
 export function parseSettings(raw: unknown): Settings {
   const res = settingsSchema.safeParse(raw ?? {});
   return res.success ? res.data : settingsSchema.parse({});
+}
+
+/** Strict variant for user edits: invalid input is rejected instead of silently reset. */
+export function validateSettings(raw: unknown): Settings {
+  const res = settingsSchema.safeParse(raw);
+  if (!res.success) throw new Error(`Некорректные настройки: ${res.error.issues.map((i) => i.path.join('.') + ' ' + i.message).join('; ')}`);
+  return res.data;
+}
+
+/** Application-wide configuration, independent of the active account. */
+export const appConfigSchema = z.object({
+  version: z.literal(1).default(1),
+  /** Public Twitch application Client ID (not a secret). Empty = OAuth disabled. */
+  twitchClientId: z
+    .string()
+    .trim()
+    .regex(/^([a-z0-9]{30})?$/, 'Client ID — 30 символов [a-z0-9]')
+    .default(''),
+  maxAccounts: z.number().int().min(1).max(50).default(5),
+});
+
+export type AppConfig = z.infer<typeof appConfigSchema>;
+
+export function parseAppConfig(raw: unknown): AppConfig {
+  const res = appConfigSchema.safeParse(raw ?? {});
+  return res.success ? res.data : appConfigSchema.parse({});
+}
+
+export function validateAppConfig(raw: unknown): AppConfig {
+  const res = appConfigSchema.safeParse(raw);
+  if (!res.success) throw new Error(res.error.issues.map((i) => i.message).join('; '));
+  return res.data;
 }
 
 /** Modules that a global mode allows to run; 'manual' allows none automatically. */
