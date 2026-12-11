@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "TwitchFlow",
+  "version": "0.1.0",
+  "description": "Twitch automation suite: Channel Points, Drops, badges, watch streaks.",
+  "minimum_chrome_version": "120",
+  "action": { "default_popup": "src/popup/index.html", "default_title": "TwitchFlow" },
+  "options_page": "src/dashboard/index.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "alarms", "notifications", "identity"],
+  "host_permissions": ["https://www.twitch.tv/*", "https://api.twitch.tv/*", "https://id.twitch.tv/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.twitch.tv/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

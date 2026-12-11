@@ -1,0 +1,41 @@
+:root {
+  --bg: #0b0c0f;
+  --card: #13151a;
+  --surface: #191c23;
+  --border: #23262f;
+  --accent: #9147ff;
+  --accent-2: #b58aff;
+  --text: #e8e8ee;
+  --muted: #8b8f9c;
+  --ok: #3ddc97;
+  --warn: #ffb547;
+  --err: #ff5c7a;
+  --radius: 10px;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+  font-family: 'Segoe UI Variable', 'Segoe UI', Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: 13px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+.btn { border: 1px solid var(--border); background: var(--surface); border-radius: 8px; padding: 7px 14px; transition: border-color .15s, box-shadow .15s; }
+.btn:hover { border-color: var(--accent); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { box-shadow: 0 0 14px rgba(145, 71, 255, .55); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.muted { color: var(--muted); }
+.row { display: flex; align-items: center; gap: 10px; }
+.grow { flex: 1; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.dot.warn { background: var(--warn); }
+.dot.err { background: var(--err); }
+.dot.accent { background: var(--accent-2); box-shadow: 0 0 8px var(--accent); }
+.switch { position: relative; width: 34px; height: 18px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); padding: 0; transition: background .15s; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.switch[aria-checked='true'] { background: rgba(145, 71, 255, .35); border-color: var(--accent); }
+.switch[aria-checked='true']::after { transform: translateX(16px); background: var(--accent-2); }
+.switch:disabled { opacity: .4; cursor: not-allowed; }
+.error { color: var(--err); }
